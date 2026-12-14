@@ -165,6 +165,73 @@ export async function updatePortalBranding(id, configuration) {
   return data.checkoutAndAccountsConfigurationUpdate;
 }
 
+// ---------------------------------------------------------------------------
+// Línea inferior del header del portal (Customer Accounts).
+//
+// En el API 2026-10 `divided` NO existe en el header de Customer Accounts:
+//   - branding.components.header.divided                     global (checkout + cuentas + sign in)
+//   - branding.surfaces.checkout.components.header.divided   solo checkout (sobrescribe el global)
+//   - branding.surfaces.customerAccounts.components.header.colors.base.border
+//                                                            color de la línea, solo portal
+// Para quitar la línea solo en el portal se pone el global en false y se fija
+// el valor anterior en el checkout.
+// ---------------------------------------------------------------------------
+
+const PORTAL_HEADER_READ = /* GraphQL */ `
+  query PortalHeaderRead($id: ID!) {
+    checkoutAndAccountsConfiguration(id: $id) {
+      id name isPublished
+      branding {
+        components { header { divided } }
+        surfaces {
+          checkout { components { header { divided } } }
+          customerAccounts { components { header { colors { base { border background } } } } }
+        }
+      }
+    }
+  }
+`;
+
+/** Lee id, name, isPublished y los valores de la línea del header. */
+export async function getPortalHeader(id) {
+  const { checkoutAndAccountsConfiguration: c } = await shopify.graphql(PORTAL_HEADER_READ, { id: toConfigGid(id) });
+  if (!c) throw new Error(`No existe la configuración ${id}`);
+  return c;
+}
+
+/** Extrae { globalDivided, checkoutDivided, portalBorder } (null si no hay valor). */
+export function portalHeaderValues(config) {
+  const b = config?.branding;
+  return {
+    globalDivided: b?.components?.header?.divided ?? null,
+    checkoutDivided: b?.surfaces?.checkout?.components?.header?.divided ?? null,
+    portalBorder: b?.surfaces?.customerAccounts?.components?.header?.colors?.base?.border ?? null,
+  };
+}
+
+/** Color de fondo del header del portal (null si usa el de por defecto). */
+export function portalHeaderBackground(config) {
+  return config?.branding?.surfaces?.customerAccounts?.components?.header?.colors?.base?.background ?? null;
+}
+
+/**
+ * Construye el input solo con las claves presentes en `values`
+ * (undefined = no tocar; null = volver al valor por defecto de Shopify).
+ */
+export function portalHeaderInput({ globalDivided, checkoutDivided, portalBorder }) {
+  const branding = {};
+  if (globalDivided !== undefined) branding.components = { header: { divided: globalDivided } };
+  if (checkoutDivided !== undefined) {
+    (branding.surfaces ??= {}).checkout = { components: { header: { divided: checkoutDivided } } };
+  }
+  if (portalBorder !== undefined) {
+    (branding.surfaces ??= {}).customerAccounts = {
+      components: { header: { colors: { base: { border: portalBorder } } } },
+    };
+  }
+  return { branding };
+}
+
 /** Acepta "123" o el GID completo. */
 export function toConfigGid(id) {
   const s = String(id);

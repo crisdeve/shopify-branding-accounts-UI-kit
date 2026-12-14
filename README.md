@@ -73,7 +73,28 @@ npm run shop           # comprueba la conexión
 | `npm run font:upload -- <archivo.woff2> ...` | Sube fuentes a Files y devuelve su `genericFileId` |
 | `npm run font:apply -- [--dry-run] [--config ruta] [--force-upload] [--allow-published]` | Sube las fuentes y las aplica |
 | `npm run font:apply -- --mode portal-branding --id <configId> [--shadow SMALL_200\|SMALL_100\|BASE\|LARGE_100\|LARGE_200] [--only-shadow] [--dry-run] [--allow-published] [--revert backup.json]` | Customer Accounts: secciones sin borde (`border: NONE`) y con sombra (`SMALL_100` por defecto); color de borde `#000000`. Con `--only-shadow` solo envía la sombra. No toca el checkout |
+| `npm run portal:header -- --id <configId> (--hide\|--show\|--color '#hex'\|--revert backup.json) [--include-checkout] [--dry-run] [--allow-published]` | Quita, vuelve a mostrar o cambia el color de la línea inferior del header del portal (Customer Accounts). Ver *Línea del header del portal* |
 | `npm run gql -- '<query>' ['<vars JSON>']` | Ejecuta cualquier query o mutation (también acepta un archivo `.graphql`) |
+
+## Línea del header del portal
+
+La línea bajo el header de Customer Accounts se controla con dos campos del API:
+
+- **Quitarla o mostrarla:** `branding.components.header.divided`. Es un campo **global** que también afecta al checkout y al sign in, porque el header de Customer Accounts no tiene `divided` propio. Para no tocar el checkout, el script fija el valor anterior en `branding.surfaces.checkout.components.header.divided`. Si nunca se había definido, usa `true`.
+- **Cambiar su color:** `branding.surfaces.customerAccounts.components.header.colors.base.border`. Solo afecta al portal.
+
+```bash
+npm run configs                                                        # obtener el id
+npm run portal:header -- --id <configId> --hide --dry-run              # ver el input sin aplicar
+npm run portal:header -- --id <configId> --hide                        # quitar la línea
+npm run portal:header -- --id <configId> --color '#E5E5E5'             # o hacerla más suave
+npm run portal:header -- --id <configId> --hide --include-checkout     # quitarla también en el checkout
+npm run portal:header -- --id <configId> --revert config/backups/<archivo>.json
+```
+
+Igual que `font:apply`, no modifica una configuración publicada sin `--allow-published` y guarda un backup antes de cada cambio.
+
+> La mutation `checkoutBrandingUpsert` (con `checkoutProfileId` y `customizations.header.divided`) es del API antiguo de Checkout Branding y no existe en la versión 2026-10 que usa este proyecto.
 
 ## Usar el cliente en tu propio código
 

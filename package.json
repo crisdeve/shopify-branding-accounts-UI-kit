@@ -13,6 +13,7 @@
     "config:show": "node --env-file=.env scripts/show-configuration.js",
     "font:upload": "node --env-file=.env scripts/upload-font.js",
     "font:apply": "node --env-file=.env scripts/apply-font.js",
-    "gql": "node --env-file=.env scripts/gql.js"
+    "gql": "node --env-file=.env scripts/gql.js",
+    "portal:header": "node --env-file=.env scripts/portal-header.js"
   }
 }
